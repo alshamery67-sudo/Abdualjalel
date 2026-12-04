@@ -1,0 +1,8 @@
+{
+  "name": "دفتر الآجل",
+  "description": "دفتر الآجل الذكي العام لإدارة حسابات العملاء ومسح الكشوفات بالذكاء الاصطناعي لأي محل",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

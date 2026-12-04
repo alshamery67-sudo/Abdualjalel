@@ -1,0 +1,97 @@
+{
+  "entities": {
+    "Client": {
+      "title": "Client",
+      "description": "A customer account in the Bofia Al-Amal credit ledger.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "name": {
+          "type": "string",
+          "description": "Customer display name (1 to 100 characters)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-assigned creation timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-assigned last update timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "name", "createdAt", "updatedAt"]
+    },
+    "LedgerTransaction": {
+      "title": "LedgerTransaction",
+      "description": "A single debt or payment entry for a client.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "clientId": {
+          "type": "string",
+          "description": "Referenced client document ID."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["debt", "payment"],
+          "description": "Transaction type: debt (سحب) or payment (واصل)."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Transaction amount in Yemeni Riyal (> 0)."
+        },
+        "displayDate": {
+          "type": "string",
+          "description": "Formatted Arabic weekday and date string."
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional note or item description."
+        },
+        "source": {
+          "type": "string",
+          "enum": ["manual", "ai_scan", "import"],
+          "description": "How this entry was created."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-assigned creation timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-assigned last update timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "clientId",
+        "type",
+        "amount",
+        "displayDate",
+        "source",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/clients/{clientId}": {
+      "schema": { "$ref": "#/entities/Client" },
+      "description": "Customer accounts owned by a specific authenticated shopkeeper."
+    },
+    "/users/{userId}/transactions/{transactionId}": {
+      "schema": { "$ref": "#/entities/LedgerTransaction" },
+      "description": "Debt and payment ledger transactions owned by a specific authenticated shopkeeper."
+    }
+  }
+}
