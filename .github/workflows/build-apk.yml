@@ -1,4 +1,3 @@
-
 name: Build Android APK
 
 on:
@@ -26,10 +25,11 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
-
-      - name: Install SDK
-        run: |
-          sdkmanager "platforms;android-36-ext1" "build-tools;36.0.0" "platform-tools"
+        with:
+          packages: |
+            platform-tools
+            platforms;android-36-ext1
+            build-tools;36.0.0
 
       - name: Create debug signing key
         run: |
@@ -53,4 +53,3 @@ jobs:
         with:
           name: BofiaAlAmal-APK
           path: app/build/outputs/apk/debug/*.apk
-          
