@@ -1480,16 +1480,42 @@ private fun createTempCaptureUri(context: Context): Uri {
 
 private suspend fun decodeBitmapFromUri(context: Context, uri: Uri): Bitmap? =
     withContext(Dispatchers.IO) {
-        runCatching {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        // Try ImageDecoder first on Android 9+, then fall back to BitmapFactory.
+        val modernBitmap = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            runCatching {
                 val source = ImageDecoder.createSource(context.contentResolver, uri)
-                ImageDecoder.decodeBitmap(source) { decoder, _, _ ->
+                ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+                    decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
                     decoder.isMutableRequired = true
+                    val width = info.size.width
+                    val height = info.size.height
+                    val longestSide = maxOf(width, height)
+                    if (longestSide > 2048) {
+                        val scale = 2048f / longestSide
+                        decoder.setTargetSize(
+                            (width * scale).toInt().coerceAtLeast(1),
+                            (height * scale).toInt().coerceAtLeast(1)
+                        )
+                    }
                 }
-            } else {
-                context.contentResolver.openInputStream(uri)?.use { stream ->
-                    BitmapFactory.decodeStream(stream)
-                }
+            }.getOrNull()
+        } else null
+
+        modernBitmap ?: runCatching {
+            val resolver = context.contentResolver
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+                return@runCatching null
             }
+
+            val options = BitmapFactory.Options().apply {
+                inSampleSize = 1
+                while (outWidth / inSampleSize > 2048 || outHeight / inSampleSize > 2048) {
+                    inSampleSize *= 2
+                }
+                inPreferredConfig = Bitmap.Config.ARGB_8888
+            }
+            resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
         }.getOrNull()
     }
