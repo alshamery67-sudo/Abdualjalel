@@ -31,7 +31,7 @@ jobs:
       - name: Install Android platform and build tools
         run: |
           yes | sdkmanager --licenses
-          sdkmanager "platforms;android-36-ext1" "build-tools;36.0.0"
+          sdkmanager "platforms;android-36" "build-tools;36.0.0"
 
       - name: Create debug signing key
         run: |
