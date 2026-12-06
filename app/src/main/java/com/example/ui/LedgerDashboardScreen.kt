@@ -1511,7 +1511,7 @@ private suspend fun decodeBitmapFromUri(context: Context, uri: Uri): Bitmap? =
 
             val options = BitmapFactory.Options().apply {
                 inSampleSize = 1
-                while (outWidth / inSampleSize > 2048 || outHeight / inSampleSize > 2048) {
+                while (bounds.outWidth / inSampleSize > 2048 || bounds.outHeight / inSampleSize > 2048) {
                     inSampleSize *= 2
                 }
                 inPreferredConfig = Bitmap.Config.ARGB_8888
