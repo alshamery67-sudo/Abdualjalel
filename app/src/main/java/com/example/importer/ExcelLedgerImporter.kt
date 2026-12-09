@@ -60,7 +60,7 @@ object ExcelLedgerImporter {
                 val type = sheet.getCell(typeCol, r).contents.trim()
                 val rawAmount = sheet.getCell(amountCol, r).contents.trim()
                     .replace(",", "").replace("٬", "").replace("−", "-")
-                if (sourceId.isBlank() && description.isBlank() && rawAmount.isBlank()) continue
+                if (sourceId.isBlank() && description.isBlank() && date.isBlank() && type.isBlank()) continue
                 val amount = rawAmount.toDoubleOrNull()
                     ?: throw IllegalArgumentException("المبلغ في الصف ${r + 1} غير مفهوم: $rawAmount")
                 require(sourceId.isNotBlank()) { "المعرف مفقود في الصف ${r + 1}." }
