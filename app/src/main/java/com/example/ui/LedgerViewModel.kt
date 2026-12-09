@@ -14,6 +14,7 @@ import com.example.data.TransactionType
 import com.example.data.local.LocalLedgerRepository
 import com.example.data.local.ShopPreferences
 import com.example.data.local.ShopSettings
+import com.example.importer.ExcelLedgerRow
 import com.google.firebase.Firebase
 import com.google.firebase.Timestamp
 import com.google.firebase.auth.auth
@@ -386,6 +387,23 @@ class LedgerViewModel(
                 _snackbarMessage.value = "تم استيراد $count حركة من النسخة الاحتياطية."
             }.onFailure { err ->
                 _snackbarMessage.value = err.localizedMessage ?: "تعذر استيراد النسخة الاحتياطية."
+            }
+        }
+    }
+
+    fun importExcelRows(clientName: String, rows: List<ExcelLedgerRow>) {
+        viewModelScope.launch {
+            _isSaving.value = true
+            val result = localRepository.importExcelRows(clientName, rows)
+            _isSaving.value = false
+            result.onSuccess { count ->
+                _snackbarMessage.value = if (count > 0) {
+                    "تم استيراد $count حركة إلى حساب $clientName."
+                } else {
+                    "هذه الحركات مستوردة مسبقاً؛ لم تتم إضافة أي تكرار."
+                }
+            }.onFailure { err ->
+                _snackbarMessage.value = err.localizedMessage ?: "تعذر استيراد ملف Excel."
             }
         }
     }
