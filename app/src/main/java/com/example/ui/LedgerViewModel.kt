@@ -235,7 +235,8 @@ class LedgerViewModel(
         transactionId: String,
         type: TransactionType,
         amountText: String,
-        note: String?
+        note: String?,
+        displayDate: String
     ) {
         val amount = amountText.trim().toDoubleOrNull()
         if (amount == null || amount <= 0.0) {
@@ -244,7 +245,7 @@ class LedgerViewModel(
         }
         viewModelScope.launch {
             _isSaving.value = true
-            val result = localRepository.updateTransaction(transactionId, type, amount, note)
+            val result = localRepository.updateTransaction(transactionId, type, amount, note, displayDate)
             _isSaving.value = false
             result.onSuccess {
                 _snackbarMessage.value = "تم تعديل الحركة بنجاح."
