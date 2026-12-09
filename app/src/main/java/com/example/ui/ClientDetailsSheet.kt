@@ -76,7 +76,7 @@ fun ClientDetailsContent(
     onShareWhatsApp: () -> Unit,
     onRenameClient: (String) -> Unit,
     onDeleteClient: () -> Unit,
-    onEditTransaction: (String, TransactionType, String, String?) -> Unit,
+    onEditTransaction: (String, TransactionType, String, String?, String) -> Unit,
     onDeleteTransaction: (String) -> Unit,
     onSettleBalance: () -> Unit,
     onQuickAdd: (TransactionType) -> Unit,
@@ -485,6 +485,7 @@ fun ClientDetailsContent(
             )
         }
         var editNote by remember(tx.id) { mutableStateOf(tx.note.orEmpty()) }
+        var editDate by remember(tx.id) { mutableStateOf(tx.displayDate) }
         AlertDialog(
             onDismissRequest = { pendingEditTx = null },
             containerColor = Slate800,
@@ -531,6 +532,13 @@ fun ClientDetailsContent(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
+                    OutlinedTextField(
+                        value = editDate,
+                        onValueChange = { editDate = it },
+                        label = { Text("تاريخ الحركة") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             },
             confirmButton = {
@@ -538,9 +546,9 @@ fun ClientDetailsContent(
                     onClick = {
                         val txId = tx.id
                         pendingEditTx = null
-                        onEditTransaction(txId, editType, editAmount, editNote)
+                        onEditTransaction(txId, editType, editAmount, editNote, editDate)
                     },
-                    enabled = (editAmount.toDoubleOrNull() ?: 0.0) > 0.0,
+                    enabled = (editAmount.toDoubleOrNull() ?: 0.0) > 0.0 && editDate.trim().isNotEmpty(),
                     colors = ButtonDefaults.buttonColors(containerColor = Cyan600)
                 ) {
                     Text("حفظ التعديل", fontWeight = FontWeight.Bold)
