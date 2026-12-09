@@ -5,6 +5,7 @@ import com.example.data.LedgerFormatters
 import com.example.data.LedgerTransaction
 import com.example.data.ScannedLedgerEntry
 import com.example.data.TransactionType
+import com.example.importer.ExcelLedgerRow
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -152,6 +153,71 @@ class LocalLedgerRepository(
             }
 
             dao.insertBatch(newClients, newTransactions)
+            Result.success(newTransactions.size)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun importExcelRows(clientName: String, rows: List<ExcelLedgerRow>): Result<Int> {
+        return try {
+            val cleanName = clientName.trim().take(MAX_NAME_LENGTH)
+            require(cleanName.isNotEmpty()) { "اسم الحساب مطلوب." }
+            require(rows.isNotEmpty()) { "لا توجد حركات للاستيراد." }
+
+            val clients = dao.getAllClientsOnce()
+            val existingClient = clients.firstOrNull {
+                it.name.trim().equals(cleanName, ignoreCase = true)
+            }
+            val existingIds = dao.getAllTransactionsOnce().map { it.id }.toSet()
+            val clientId = existingClient?.id ?: UUID.randomUUID().toString()
+            val now = System.currentTimeMillis()
+            val newTransactions = rows.mapIndexedNotNull { index, row ->
+                val stableId = UUID.nameUUIDFromBytes(
+                    "excel-ledger:$cleanName:${row.sourceId}".toByteArray(Charsets.UTF_8)
+                ).toString()
+                if (stableId in existingIds) return@mapIndexedNotNull null
+                val normalizedType = row.sourceType.trim()
+                val type = when {
+                    normalizedType.contains("منصرف") || normalizedType.contains("سحب") ||
+                        normalizedType.equals("debit", true) || normalizedType.equals("debt", true) ->
+                        TransactionType.DEBT
+                    normalizedType.contains("واصل") || normalizedType.contains("سداد") ||
+                        normalizedType.equals("payment", true) || normalizedType.equals("credit", true) ->
+                        TransactionType.PAYMENT
+                    else -> throw IllegalArgumentException(
+                        "نوع الحركة غير معروف في الصف المرتبط بالمعرف ${row.sourceId}: $normalizedType"
+                    )
+                }
+                require(row.amount > 0.0 && row.amount <= MAX_AMOUNT && !row.amount.isNaN()) {
+                    "مبلغ غير صالح للمعرف ${row.sourceId}."
+                }
+                TransactionEntity(
+                    id = stableId,
+                    clientId = clientId,
+                    type = type.value,
+                    amount = row.amount,
+                    displayDate = row.displayDate.trim().take(MAX_DATE_LENGTH),
+                    note = row.description.trim().takeIf { it.isNotEmpty() }?.take(MAX_NOTE_LENGTH),
+                    source = LedgerTransaction.SOURCE_IMPORT,
+                    createdAtMillis = now + index,
+                    updatedAtMillis = now + index
+                )
+            }
+
+            if (newTransactions.isNotEmpty()) {
+                val newClient = if (existingClient == null) {
+                    ClientEntity(
+                        id = clientId,
+                        name = cleanName,
+                        createdAtMillis = now,
+                        updatedAtMillis = now
+                    )
+                } else null
+                dao.insertBatch(listOfNotNull(newClient), newTransactions)
+            }
             Result.success(newTransactions.size)
         } catch (e: CancellationException) {
             throw e
