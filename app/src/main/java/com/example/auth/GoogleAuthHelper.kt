@@ -114,11 +114,39 @@ fun onGoogleSignInClicked(
                 onAuthError("نوع بيانات الاعتماد غير متوقع.")
             }
         } catch (e: GetCredentialCancellationException) {
-            Log.w(TAG, "Google Sign-In flow cancelled or dismissed: ${e.message}", e)
-            onAuthCancelled()
+            // Some devices dismiss the explicit Sign in with Google option after account selection.
+            // Retry with the standard Google ID option, allowing any account on the device.
+            Log.w(TAG, "Explicit Google sign-in option did not complete; retrying with Google ID option.", e)
+            try {
+                val fallbackOption = GetGoogleIdOption.Builder()
+                    .setFilterByAuthorizedAccounts(false)
+                    .setServerClientId(clientId)
+                    .setAutoSelectEnabled(false)
+                    .build()
+                val fallbackRequest = GetCredentialRequest.Builder()
+                    .addCredentialOption(fallbackOption)
+                    .build()
+                val fallbackCredential = credentialManager.getCredential(activity, fallbackRequest).credential
+                if (fallbackCredential is CustomCredential &&
+                    fallbackCredential.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
+                ) {
+                    val token = GoogleIdTokenCredential.createFrom(fallbackCredential.data).idToken
+                    Firebase.auth.signInWithCredential(
+                        GoogleAuthProvider.getCredential(token, null)
+                    ).await()
+                    onAuthSuccess()
+                } else {
+                    onAuthError("لم يُرجع Google رمز تسجيل دخول صالحاً. أعد المحاولة.")
+                }
+            } catch (fallbackError: Exception) {
+                Log.e(TAG, "Google Sign-In fallback failed", fallbackError)
+                val detail = fallbackError.localizedMessage ?: fallbackError.javaClass.simpleName
+                onAuthError("تعذر إكمال تسجيل Google: $detail")
+            }
         } catch (e: Exception) {
             Log.e(TAG, "Google Sign-In failed", e)
-            onAuthError(e.localizedMessage ?: "فشل تسجيل الدخول بحساب Google.")
+            val detail = e.localizedMessage ?: e.javaClass.simpleName
+            onAuthError("فشل تسجيل Google: $detail")
         }
     }
 }
