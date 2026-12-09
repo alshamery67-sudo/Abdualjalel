@@ -657,6 +657,8 @@ fun LedgerDashboardScreen(
                                 )
                             }
 
+                            item { DesignerCreditCard() }
+
                             item { Spacer(modifier = Modifier.height(72.dp)) }
                         }
 
@@ -807,6 +809,30 @@ fun LedgerDashboardScreen(
     }
 }
 
+@Composable
+private fun DesignerCreditCard() {
+    Card(
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = Slate800),
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, Cyan600.copy(alpha = 0.55f), RoundedCornerShape(20.dp))
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Brush.verticalGradient(colors = listOf(Cyan600.copy(alpha = 0.16f), Slate800)))
+                .padding(18.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(7.dp)
+        ) {
+            Text("تصميم التطبيق", color = Amber400, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+            Text("عبدالجليل السويدي", color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
+            Text("alshamery67@gmail.com", color = Cyan400, style = MaterialTheme.typography.bodyMedium)
+            Text("هاتف: 770928719", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
 @Composable
 private fun ShopSettingsDialog(
     currentSettings: ShopSettings,
