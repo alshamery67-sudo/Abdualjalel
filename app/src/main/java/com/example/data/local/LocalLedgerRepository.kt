@@ -246,7 +246,8 @@ class LocalLedgerRepository(
         transactionId: String,
         type: TransactionType,
         amount: Double,
-        note: String?
+        note: String?,
+        displayDate: String
     ): Result<Unit> {
         val cleanNote = note?.trim()?.takeIf { it.isNotEmpty() }?.take(MAX_NOTE_LENGTH)
         return try {
@@ -254,11 +255,14 @@ class LocalLedgerRepository(
             require(amount > 0.0 && amount <= MAX_AMOUNT && !amount.isNaN()) {
                 "الرجاء إدخال مبلغ صحيح أكبر من 0."
             }
+            val cleanDate = displayDate.trim().take(MAX_DATE_LENGTH)
+            require(cleanDate.isNotEmpty()) { "التاريخ غير صالح." }
             dao.updateTransaction(
                 transactionId = transactionId,
                 type = type.value,
                 amount = amount,
                 note = cleanNote,
+                displayDate = cleanDate,
                 updatedAtMillis = System.currentTimeMillis()
             )
             Result.success(Unit)
