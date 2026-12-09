@@ -40,13 +40,14 @@ interface LedgerDao {
     suspend fun touchClient(clientId: String, updatedAtMillis: Long)
 
     @Query(
-        "UPDATE transactions SET type = :type, amount = :amount, note = :note, updatedAtMillis = :updatedAtMillis WHERE id = :transactionId"
+        "UPDATE transactions SET type = :type, amount = :amount, note = :note, displayDate = :displayDate, updatedAtMillis = :updatedAtMillis WHERE id = :transactionId"
     )
     suspend fun updateTransaction(
         transactionId: String,
         type: String,
         amount: Double,
         note: String?,
+        displayDate: String,
         updatedAtMillis: Long
     )
 
