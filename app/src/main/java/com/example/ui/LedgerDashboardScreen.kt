@@ -117,6 +117,8 @@ import com.example.data.LedgerFormatters
 import com.example.data.TransactionType
 import com.example.data.local.ShopSettings
 import com.example.export.LedgerExporter
+import com.example.importer.ExcelLedgerImporter
+import com.example.importer.ExcelLedgerRow
 import com.example.ui.theme.Amber400
 import com.example.ui.theme.Amber500
 import com.example.ui.theme.Cyan400
@@ -160,6 +162,7 @@ fun LedgerDashboardScreen(
     var dialogInitialClient by remember { mutableStateOf("") }
     var dialogInitialType by remember { mutableStateOf(TransactionType.DEBT) }
     var pendingDeleteClient by remember { mutableStateOf<ClientLedgerSummary?>(null) }
+    var excelPreview by remember { mutableStateOf<List<ExcelLedgerRow>?>(null) }
 
     // Inline quick-add form states
     var inlineName by remember { mutableStateOf("") }
@@ -238,6 +241,26 @@ fun LedgerDashboardScreen(
                     viewModel.importBackupJson(text)
                 } else {
                     viewModel.showMessage("تعذر قراءة ملف النسخة الاحتياطية.")
+                }
+            }
+        }
+    }
+
+    val importExcelLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                runCatching {
+                    withContext(Dispatchers.IO) {
+                        context.contentResolver.openInputStream(uri)?.use { input ->
+                            ExcelLedgerImporter.readXls(input)
+                        } ?: error("تعذر فتح ملف Excel.")
+                    }
+                }.onSuccess { rows ->
+                    excelPreview = rows
+                }.onFailure { error ->
+                    viewModel.showMessage(error.localizedMessage ?: "تعذر قراءة ملف Excel.")
                 }
             }
         }
@@ -400,6 +423,18 @@ fun LedgerDashboardScreen(
                                 onClick = {
                                     showOverflowMenu = false
                                     importJsonLauncher.launch(arrayOf("application/json", "*/*"))
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("استيراد ملف Excel (.xls)") },
+                                leadingIcon = {
+                                    Icon(Icons.Rounded.UploadFile, contentDescription = null, tint = Emerald400)
+                                },
+                                onClick = {
+                                    showOverflowMenu = false
+                                    importExcelLauncher.launch(
+                                        arrayOf("application/vnd.ms-excel", "application/octet-stream", "*/*")
+                                    )
                                 }
                             )
                             HorizontalDivider()
@@ -756,6 +791,48 @@ fun LedgerDashboardScreen(
         onConfirmAll = viewModel::confirmScannedEntries,
         onDismiss = viewModel::dismissScanState
     )
+
+    excelPreview?.let { rows ->
+        val total = rows.sumOf { it.amount }
+        AlertDialog(
+            onDismissRequest = { excelPreview = null },
+            containerColor = Slate800,
+            title = { Text("مراجعة ملف Excel", color = Amber400) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("الحساب: الخضر")
+                    Text("عدد الحركات: ${rows.size}")
+                    Text("إجمالي المبالغ: ${LedgerFormatters.formatAmount(total)} ر.ي")
+                    Text("سيتم حفظ «منصرف» كحركات سحب، مع تواريخ الملف وأوصافه. إعادة الاستيراد لن تضيف الحركات نفسها مرة أخرى.")
+                    LazyColumn(
+                        modifier = Modifier.fillMaxWidth().heightIn(max = 260.dp),
+                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        items(rows, key = { it.sourceId }) { row ->
+                            Text(
+                                text = "${row.sourceId} • ${row.displayDate} • ${row.description} • ${LedgerFormatters.formatAmount(row.amount)}",
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val selectedRows = rows
+                        excelPreview = null
+                        viewModel.importExcelRows("الخضر", selectedRows)
+                    },
+                    enabled = !isSaving,
+                    colors = ButtonDefaults.buttonColors(containerColor = Cyan600)
+                ) { Text("تأكيد الاستيراد") }
+            },
+            dismissButton = {
+                TextButton(onClick = { excelPreview = null }) { Text("إلغاء") }
+            }
+        )
+    }
 
     if (showAddDialog) {
         val knownNames = (ledgerState as? LedgerUiState.Ready)?.summaries?.map { it.client.name }.orEmpty()
